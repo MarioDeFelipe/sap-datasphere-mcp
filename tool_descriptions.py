@@ -5,7 +5,7 @@ Provides rich, detailed descriptions that help AI assistants understand
 when and how to use each tool effectively.
 """
 
-from typing import Dict
+from typing import Any, Dict
 
 
 class ToolDescriptions:
@@ -1592,3 +1592,104 @@ This tool combines space_id and asset_id into an OData compound key format:
             "get_task_log": ToolDescriptions.get_task_log(),
             "get_task_history": ToolDescriptions.get_task_history()
         }
+
+
+# ---------------------------------------------------------------------------
+# Tool annotations (MCP ``ToolAnnotations``)
+#
+# Clients use these to decide when to ask the user before a call, so a wrong
+# "read-only" is worse than a missing one. Every entry was checked against the
+# handler: all data access is HTTP GET or ``datasphere dbusers list``. The only
+# exceptions are the five tools in WRITE_TOOL_ANNOTATIONS -- run_task_chain
+# (HTTP POST) and four ``datasphere dbusers`` commands.
+#
+# Annotations are hints. They do not enforce anything on the server.
+# ---------------------------------------------------------------------------
+
+READ_ONLY_TOOL_TITLES: Dict[str, str] = {
+    "analyze_column_distribution": "Analyze column distribution",
+    "browse_marketplace": "Browse marketplace",
+    "execute_query": "Run read-only SQL query",
+    "find_assets_by_column": "Find assets by column",
+    "get_analytical_metadata": "Get analytical metadata",
+    "get_analytical_model": "Get analytic model",
+    "get_analytical_service_document": "Get analytical service document",
+    "get_asset_by_compound_key": "Get asset by compound key",
+    "get_asset_details": "Get asset details",
+    "get_asset_variables": "Get asset input parameters",
+    "get_available_scopes": "Get OAuth scopes",
+    "get_catalog_metadata": "Get catalog metadata",
+    "get_consumption_metadata": "Get consumption metadata",
+    "get_current_user": "Get current user",
+    "get_deployed_objects": "List deployed objects",
+    "get_object_definition": "Get object definition",
+    "get_relational_entity_metadata": "Get relational entity metadata",
+    "get_relational_metadata": "Get relational metadata",
+    "get_relational_odata_service": "Get relational OData service",
+    "get_repository_search_metadata": "Get repository search metadata",
+    "get_space_assets": "List space assets",
+    "get_space_info": "Get space details",
+    "get_table_schema": "Get table schema",
+    "get_task_history": "Get task history",
+    "get_task_log": "Get task log",
+    "get_task_status": "Get task status",
+    "get_tenant_info": "Get tenant details",
+    "list_analytical_datasets": "List analytical datasets",
+    "list_catalog_assets": "List catalog assets",
+    "list_connections": "List connections",
+    "list_database_users": "List database users",
+    "list_relational_entities": "List relational entities",
+    "list_repository_objects": "List repository objects",
+    "list_spaces": "List spaces",
+    "query_analytical_data": "Query analytical data",
+    "query_relational_entity": "Query relational data",
+    "search_catalog": "Search catalog",
+    "search_repository": "Search repository",
+    "search_tables": "Search tables and views",
+    "smart_query": "Run smart query",
+    "test_analytical_endpoints": "Test analytical endpoints",
+    "test_connection": "Test connection",
+    "test_phase67_endpoints": "Test monitoring endpoints",
+    "test_phase8_endpoints": "Test metadata endpoints",
+}
+
+# name -> (title, destructive, idempotent)
+WRITE_TOOL_ANNOTATIONS: Dict[str, tuple] = {
+    # Starts a chain that can load, overwrite or delete data in its targets.
+    "run_task_chain": ("Run task chain", True, False),
+    # Adds a user; does not change existing ones.
+    "create_database_user": ("Create database user", False, False),
+    # Replaces the user's current definition.
+    "update_database_user": ("Update database user", True, True),
+    # Invalidates the current password; each call issues a new one.
+    "reset_database_user_password": ("Reset database user password", True, False),
+    "delete_database_user": ("Delete database user", True, True),
+}
+
+
+def get_tool_annotations(name: str) -> Dict[str, Any]:
+    """Return ``ToolAnnotations`` keyword arguments for a tool.
+
+    An unknown tool is reported as destructive, so a tool added without a label
+    makes the client ask rather than run it silently. The test suite fails on
+    such a tool; this is the runtime fallback.
+    """
+    if name in READ_ONLY_TOOL_TITLES:
+        return {
+            "title": READ_ONLY_TOOL_TITLES[name],
+            "read_only_hint": True,
+            "destructive_hint": False,
+        }
+    if name in WRITE_TOOL_ANNOTATIONS:
+        title, destructive, idempotent = WRITE_TOOL_ANNOTATIONS[name]
+        return {
+            "title": title,
+            "read_only_hint": False,
+            "destructive_hint": destructive,
+            "idempotent_hint": idempotent,
+        }
+    return {
+        "title": name.replace("_", " ").capitalize(),
+        "read_only_hint": False,
+        "destructive_hint": True,
+    }

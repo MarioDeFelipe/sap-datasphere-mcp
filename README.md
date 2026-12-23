@@ -25,6 +25,11 @@ Stay on 1.x only if your environment cannot install SDK 2.x:
 pip install 'sap-datasphere-mcp<2'
 ```
 
+## 🆕 What's New (v2.0.4 — tool labels)
+
+- **Every tool is labelled** as read-only or able to change your tenant, using MCP tool annotations. 44 tools only read. Five can make changes: `run_task_chain`, `create_database_user`, `update_database_user`, `reset_database_user_password` and `delete_database_user`.
+- **Labels are hints, not enforcement.** Keep your client's permission prompts on for those five. See [`CHANGELOG_v2.0.4.md`](CHANGELOG_v2.0.4.md).
+
 ## 🆕 What's New (v2.0.1 — MCP SDK v2 / stateless spec)
 
 - **Ported to MCP Python SDK 2.0.0** and the 2026-07-28 stateless specification. Handlers moved from the removed decorator API to `Server(on_*=…)` constructor kwargs. The dependency floor is now `mcp>=2.0,<3` — this is why the package major changed.

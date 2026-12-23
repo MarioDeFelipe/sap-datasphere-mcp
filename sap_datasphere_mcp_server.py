@@ -48,7 +48,7 @@ from auth.tool_validators import ToolValidators
 from auth.datasphere_auth_connector import DatasphereAuthConnector, DatasphereConfig
 
 # Enhanced tool descriptions
-from tool_descriptions import ToolDescriptions
+from tool_descriptions import ToolDescriptions, get_tool_annotations
 
 # Error helpers for better UX
 from error_helpers import ErrorHelpers
@@ -1215,6 +1215,12 @@ async def handle_list_tools() -> list[Tool]:
             "get_consumption_metadata",
             "get_catalog_metadata",
         })
+
+    # Label every tool (title, read-only, destructive) in one place, so a tool
+    # cannot be added to the list above without passing through here.
+    for _tool in tools:
+        _tool.annotations = types.ToolAnnotations(**get_tool_annotations(_tool.name))
+        _tool.title = _tool.annotations.title
 
     tools = [t for t in tools if t.name not in _hidden]
 
